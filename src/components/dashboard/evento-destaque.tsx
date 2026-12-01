@@ -22,51 +22,13 @@
  * Sem evento ativo, o componente devolve `null` e o espaço deixa de existir.
  */
 
-import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Flame, Trophy } from "lucide-react";
-import { useVendas } from "@/lib/store";
-import { totalFaturado, vendasNoPeriodo } from "@/lib/selectors";
-import { useCicloProducao } from "@/lib/use-ciclo";
-import { eventosApi, placar, diasRestantes, type EventoDestaque } from "@/lib/eventos";
+import { diasRestantes } from "@/lib/eventos";
+import { useEventoDestaque } from "@/lib/use-evento-destaque";
 import { brl } from "@/lib/utils";
 
 export function EventoDestaqueCard() {
-  const vendas = useVendas();
-  const { config, feriados } = useCicloProducao();
-  const [evento, setEvento] = useState<EventoDestaque | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    eventosApi
-      .emDestaque()
-      .then((e) => vivo && setEvento(e))
-      .catch(() => {
-        /* sem evento não é erro */
-      });
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
-  const dados = useMemo(() => {
-    if (!evento) return null;
-    // O período do evento, não o ciclo do mês: uma gincana pode atravessar
-    // a virada e o placar tem que continuar contando.
-    const doPeriodo = vendasNoPeriodo(
-      vendas,
-      {
-        from: new Date(`${evento.inicio}T00:00:00`),
-        to: new Date(`${evento.fim}T23:59:59`),
-        // "personalizado" e SEM cicloKey de propósito: assim o filtro usa o
-        // intervalo de datas do evento, não a bucketização por ciclo de
-        // produção. Uma gincana começa e termina quando o organizador diz.
-        preset: "personalizado",
-      },
-      config,
-      feriados,
-    );
-    return placar(evento.metaLb, totalFaturado(doPeriodo));
-  }, [evento, vendas, config, feriados]);
+  const { evento, dados } = useEventoDestaque();
 
   if (!evento || !dados) return null;
 

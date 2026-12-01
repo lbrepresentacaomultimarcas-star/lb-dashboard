@@ -53,7 +53,7 @@ export const eventosApi = {
   async emDestaque(): Promise<EventoDestaque | null> {
     if (!supabaseEnabled) return null;
     const hoje = new Date().toISOString().slice(0, 10);
-    const { data } = await supabaseBrowser()
+    const { data, error } = await supabaseBrowser()
       .from("eventos_destaque")
       .select("*")
       .eq("ativo", true)
@@ -61,6 +61,7 @@ export const eventosApi = {
       .gte("fim", hoje)
       .order("inicio", { ascending: false })
       .limit(1);
+    if (error) throw error; // "não deu para saber" não é "não há evento"
     const linha = (data as Row[] | null)?.[0];
     return linha ? fromDb(linha) : null;
   },

@@ -32,6 +32,7 @@ import { PeriodFilter } from "@/components/period-filter";
 import { TemaProvider } from "@/components/tema-provider";
 import { BannerCampanha, BarraProgresso, EfeitosTema, Premiacoes } from "@/components/tema-gamificacao";
 import { RankingJogo } from "@/components/ranking-jogo";
+import { useEventoDestaque } from "@/lib/use-evento-destaque";
 import { temaVisualDoSlug } from "@/lib/tema-visual";
 
 const PODIUM_ORDER: (0 | 1 | 2)[] = [1, 0, 2]; // 2º, 1º, 3º
@@ -194,10 +195,31 @@ export default function RankingPage() {
   const valorMetrica = (m?: MetricaBarra) =>
     m === "fechamentos" ? totalFech : m === "performance" ? mediaPerf : total;
   const barras = tema.estilo.barras ?? {};
-  const barrasAtivas = [barras.coletiva, barras.equipe].filter(
+  // A meta em dinheiro do Ranking é a MESMA do evento em destaque no Dashboard
+  // (nome, meta e realizado). O valor do tema só vale quando não há evento; sem
+  // saber se há (carregando ou sem rede), a barra espera em vez de mostrar outra meta.
+  const { evento, dados: placarEvento, estado: estadoEvento } = useEventoDestaque();
+  const ehDinheiro = (m?: MetricaBarra) => !m || m === "faturamento" || m === "producao";
+  const barrasTema = [barras.coletiva, barras.equipe].filter(
     (b): b is BarraConfig => !!b && !!b.ativa && !!b.alvo,
   );
-  const algumaMetaBatida = barrasAtivas.some((b) => valorMetrica(b.metrica) >= (b.alvo ?? Infinity));
+  const temaTemMetaDinheiro = barrasTema.some((b) => ehDinheiro(b.metrica));
+  const barraEvento =
+    evento && placarEvento && placarEvento.meta > 0 && temaTemMetaDinheiro
+      ? { rotulo: evento.nome, atual: placarEvento.realizado, alvo: placarEvento.meta, dinheiro: true }
+      : null;
+  const barrasAtivas = [
+    ...(barraEvento ? [barraEvento] : []),
+    ...barrasTema
+      .filter((b) => !ehDinheiro(b.metrica) || (!barraEvento && estadoEvento === "pronto"))
+      .map((b) => ({
+        rotulo: b.rotulo ?? "Meta da campanha",
+        atual: valorMetrica(b.metrica),
+        alvo: b.alvo ?? 0,
+        dinheiro: ehDinheiro(b.metrica),
+      })),
+  ];
+  const algumaMetaBatida = barrasAtivas.some((b) => b.atual >= b.alvo);
 
   if (visualJogo !== "padrao") {
     return (
@@ -212,19 +234,16 @@ export default function RankingPage() {
           campanha={
             barrasAtivas.length > 0 ? (
               <div className="lbr-painel mt-3 space-y-2 p-3">
-                {barrasAtivas.map((b, i) => {
-                  const dinheiro = !b.metrica || b.metrica === "faturamento" || b.metrica === "producao";
-                  return (
-                    <BarraProgresso
-                      key={i}
-                      rotulo={b.rotulo ?? "Meta da campanha"}
-                      atual={valorMetrica(b.metrica)}
-                      alvo={b.alvo ?? 0}
-                      cor="var(--tema-primaria)"
-                      fmt={dinheiro ? brl : (n) => String(Math.round(n))}
-                    />
-                  );
-                })}
+                {barrasAtivas.map((b, i) => (
+                  <BarraProgresso
+                    key={i}
+                    rotulo={b.rotulo}
+                    atual={b.atual}
+                    alvo={b.alvo}
+                    cor="var(--tema-primaria)"
+                    fmt={b.dinheiro ? brl : (n) => String(Math.round(n))}
+                  />
+                ))}
               </div>
             ) : undefined
           }
@@ -333,19 +352,16 @@ export default function RankingPage() {
           <Premiacoes tema={tema} />
           {barrasAtivas.length > 0 && (
             <div className="lb-fade-up space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              {barrasAtivas.map((b, i) => {
-                const dinheiro = !b.metrica || b.metrica === "faturamento" || b.metrica === "producao";
-                return (
-                  <BarraProgresso
-                    key={i}
-                    rotulo={b.rotulo ?? "Meta da campanha"}
-                    atual={valorMetrica(b.metrica)}
-                    alvo={b.alvo ?? 0}
-                    cor="var(--tema-primaria)"
-                    fmt={dinheiro ? brl : (n) => String(Math.round(n))}
-                  />
-                );
-              })}
+              {barrasAtivas.map((b, i) => (
+                <BarraProgresso
+                  key={i}
+                  rotulo={b.rotulo}
+                  atual={b.atual}
+                  alvo={b.alvo}
+                  cor="var(--tema-primaria)"
+                  fmt={b.dinheiro ? brl : (n) => String(Math.round(n))}
+                />
+              ))}
             </div>
           )}
 
