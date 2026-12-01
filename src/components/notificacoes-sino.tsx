@@ -16,10 +16,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, BellRing, Check, Inbox } from "lucide-react";
+import { Bell, BellRing, Check, Gavel, Inbox } from "lucide-react";
 import { notificacoesApi, useNotificacoes, useSession } from "@/lib/store";
 import { temPermissao } from "@/lib/permissions";
 import { usePendentes, usePendentesDesenvolvimento } from "@/lib/use-pendentes";
+import { usePendentesLances } from "@/lib/lances-api";
 import { cn } from "@/lib/utils";
 
 /** Pede permissão uma vez só; nunca insiste se a pessoa negou. */
@@ -58,7 +59,9 @@ export function NotificacoesSino() {
   // avisos do Plano de Desenvolvimento ainda não lidos (o mesmo número do menu "Meu Perfil")
   const dev = usePendentesDesenvolvimento();
   const avisosDev = dev.perfil + dev.equipe;
-  const totalSino = pendentes + avisosDev;
+  // lances com assembleia chegando e ainda sem marcação: só cai quando alguém marca
+  const lances = usePendentesLances();
+  const totalSino = pendentes + avisosDev + lances;
   const [aberto, setAberto] = useState(false);
   const anunciadas = useRef<Set<string> | null>(null);
   const caixa = useRef<HTMLDivElement | null>(null);
@@ -126,7 +129,7 @@ export function NotificacoesSino() {
   if (!session) return null;
 
   const rotulo =
-    [pendentes > 0 ? `${pendentes} lead(s) aguardando atendimento` : "", avisosDev > 0 ? `${avisosDev} aviso(s) do seu desenvolvimento` : ""]
+    [pendentes > 0 ? `${pendentes} lead(s) aguardando atendimento` : "", avisosDev > 0 ? `${avisosDev} aviso(s) do seu desenvolvimento` : "", lances > 0 ? `${lances} lance(s) para ofertar` : ""]
       .filter(Boolean)
       .join(" · ") || "Avisos";
 
@@ -156,7 +159,7 @@ export function NotificacoesSino() {
 
       {aberto && (
         <div
-          className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
+          className="fixed inset-x-3 z-50 mt-2 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:mt-0 sm:w-[22rem] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
           role="dialog"
           aria-label="Avisos"
         >
@@ -180,6 +183,27 @@ export function NotificacoesSino() {
                 <span className="block text-xs text-[var(--color-text-dim)]">
                   {admin ? "Ainda sem consultor — distribuir." : "Toque para abrir a fila."}
                 </span>
+              </span>
+            </Link>
+          )}
+
+          {lances > 0 && (
+            <Link
+              href="/lances"
+              onClick={() => setAberto(false)}
+              className="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-danger)]/10 px-4 py-3 transition-colors hover:bg-[var(--color-danger)]/15"
+            >
+              <span
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white"
+                style={{ background: "var(--color-danger)" }}
+              >
+                <Gavel className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-[var(--color-text)]">
+                  {lances} {lances === 1 ? "lance para ofertar" : "lances para ofertar"}
+                </span>
+                <span className="block text-xs text-[var(--color-text-dim)]">Assembleia em até 3 dias. Toque para ver.</span>
               </span>
             </Link>
           )}

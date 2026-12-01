@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Flame,
+  Gavel,
   Award,
   BarChart3,
   Bot,
@@ -39,6 +40,7 @@ import { supabaseEnabled } from "@/lib/supabase/client";
 import { Logo } from "@/components/logo";
 import { useSession } from "@/lib/store";
 import { usePendentes, usePendentesDesenvolvimento } from "@/lib/use-pendentes";
+import { usePendentesLances } from "@/lib/lances-api";
 import { temPermissao } from "@/lib/permissions";
 import { useDesafiosVisiveis } from "@/components/desafio/desafio-ui";
 import type { Papel } from "@/lib/types";
@@ -97,6 +99,7 @@ const NAV: (NavItem | NavGroup)[] = [
       { href: "/leads", label: "Pipeline / Leads", icon: Sparkles },
       { href: "/oportunidades", label: "Oportunidades", icon: Lightbulb },
       { href: "/consorcio", label: "Consórcio", icon: Landmark },
+      { href: "/lances", label: "Lances e Assembleias", icon: Gavel },
       { href: "/resultados", label: "Resultados LB", icon: Award },
       { href: "/clientes", label: "Clientes", icon: UserCircle },
     ],
@@ -233,7 +236,8 @@ export function Sidebar() {
   const session = useSession();
   const pendentes = usePendentes();
   const dev = usePendentesDesenvolvimento();
-  const contadores: Contadores = { "/central": pendentes, "/perfil": dev.perfil, "/admin/desenvolvimento": dev.equipe };
+  const lances = usePendentesLances();
+  const contadores: Contadores = { "/central": pendentes, "/perfil": dev.perfil, "/admin/desenvolvimento": dev.equipe, "/lances": lances };
   const temDesafio = useDesafiosVisiveis().length > 0;
 
   // Filtra NAV pelo papel: itens com `minimo` definido só aparecem se permissão suficiente

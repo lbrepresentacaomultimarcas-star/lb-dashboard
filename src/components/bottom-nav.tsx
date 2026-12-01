@@ -6,6 +6,7 @@ import { LayoutDashboard, Menu, ShoppingCart, Sparkles, Trophy } from "lucide-re
 import { cn } from "@/lib/utils";
 import { useMobileNav } from "@/components/mobile-nav-context";
 import { usePendentesDesenvolvimento } from "@/lib/use-pendentes";
+import { usePendentesLances } from "@/lib/lances-api";
 
 const ITEMS = [
   { href: "/dashboard", label: "Início", icon: LayoutDashboard },
@@ -22,7 +23,7 @@ export function BottomNav() {
   const pathname = usePathname();
   const { setOpen } = useMobileNav();
   const dev = usePendentesDesenvolvimento();
-  const avisos = dev.perfil + dev.equipe;
+  const avisos = dev.perfil + dev.equipe + usePendentesLances();
 
   return (
     <nav
@@ -49,7 +50,7 @@ export function BottomNav() {
       <button
         onClick={() => setOpen(true)}
         className="relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium text-[var(--color-text-dim)]"
-        aria-label={avisos > 0 ? `Menu — ${avisos} aviso(s) no seu perfil` : "Menu"}
+        aria-label={avisos > 0 ? `Menu — ${avisos} aviso(s)` : "Menu"}
       >
         <span className="relative">
           <Menu className="h-5 w-5" />

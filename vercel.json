@@ -3,6 +3,10 @@
     {
       "path": "/api/integracoes/meta/sincronizar",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/lances/rotina",
+      "schedule": "0 11 * * *"
     }
   ]
 }

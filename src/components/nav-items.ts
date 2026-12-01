@@ -1,5 +1,6 @@
 import {
   Flame,
+  Gavel,
   Award,
   BarChart3,
   Bot,
@@ -84,6 +85,7 @@ export const NAV: (NavItem | NavGroup)[] = [
       { href: "/recuperacao", label: "Recuperação de Leads", icon: LifeBuoy, minimo: "admin" },
       { href: "/oportunidades", label: "Oportunidades", icon: Lightbulb },
       { href: "/consorcio", label: "Consórcio", icon: Landmark },
+      { href: "/lances", label: "Lances e Assembleias", icon: Gavel },
       { href: "/resultados", label: "Resultados LB", icon: Award },
       { href: "/clientes", label: "Clientes", icon: UserCircle },
     ],
