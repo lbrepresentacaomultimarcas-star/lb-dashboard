@@ -23,7 +23,7 @@
  */
 
 import { CalendarClock, Flame, Trophy } from "lucide-react";
-import { diasRestantes } from "@/lib/eventos";
+import { diasRestantes, mensagemDoEvento } from "@/lib/eventos";
 import { useEventoDestaque } from "@/lib/use-evento-destaque";
 import { brl } from "@/lib/utils";
 
@@ -127,7 +127,7 @@ export function EventoDestaqueCard() {
         {evento.mensagem && (
           <p className="flex items-start gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-2)] p-3 text-sm font-semibold leading-snug text-[var(--color-text)]">
             <Flame className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-gold,#d4a72c)]" />
-            <span className="whitespace-pre-line">{evento.mensagem}</span>
+            <span className="whitespace-pre-line">{mensagemDoEvento(evento.mensagem, dados)}</span>
           </p>
         )}
 

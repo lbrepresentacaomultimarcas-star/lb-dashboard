@@ -103,6 +103,22 @@ export function placar(metaLb: number, realizado: number) {
 }
 
 /**
+ * Mensagem do admin com valores vivos: {falta}, {vendido}, {meta} e {porcento}
+ * viram os números do placar, então o texto acompanha cada venda. Qualquer
+ * outra coisa entre chaves fica como foi escrita.
+ */
+export function mensagemDoEvento(texto: string, p: ReturnType<typeof placar>): string {
+  const reais = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const valores: Record<string, string> = {
+    falta: reais(p.faltam),
+    vendido: reais(p.realizado),
+    meta: reais(p.meta),
+    porcento: `${p.pct.toFixed(2).replace(".", ",")}%`,
+  };
+  return texto.replace(/{(falta|vendido|meta|porcento)}/gi, (_, k: string) => valores[k.toLowerCase()]);
+}
+
+/**
  * Quantos dias ainda restam do evento. `0` = último dia. Negativo = encerrou.
  *
  * As duas datas são fixadas ao MEIO-DIA antes de subtrair. Meia-noite contra

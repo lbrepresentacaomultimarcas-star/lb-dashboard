@@ -287,6 +287,10 @@ function EventosConteudo() {
               placeholder={"NO MÍNIMO R$ 1 MILHÃO!\nSE NÃO BATER, NÃO TEM FESTA!\nBORA, BORA! 🚀🔥"}
               className="w-full resize-none rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand)]/40"
             />
+            <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+              Para o valor se atualizar sozinho a cada venda, escreva {"{falta}"}, {"{vendido}"}, {"{meta}"} ou{" "}
+              {"{porcento}"} no lugar do número.
+            </p>
           </div>
 
           <div>
