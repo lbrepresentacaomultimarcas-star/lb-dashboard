@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useMobileNav } from "@/components/mobile-nav-context";
 import { usePendentesDesenvolvimento } from "@/lib/use-pendentes";
 import { usePendentesLances } from "@/lib/lances-api";
+import { useMeusDevendo } from "@/lib/agenda-api";
 
 const ITEMS = [
   { href: "/dashboard", label: "Início", icon: LayoutDashboard },
@@ -23,7 +24,7 @@ export function BottomNav() {
   const pathname = usePathname();
   const { setOpen } = useMobileNav();
   const dev = usePendentesDesenvolvimento();
-  const avisos = dev.perfil + dev.equipe + usePendentesLances();
+  const avisos = dev.perfil + dev.equipe + usePendentesLances() + useMeusDevendo().length;
 
   return (
     <nav

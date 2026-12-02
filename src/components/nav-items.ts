@@ -1,5 +1,6 @@
 import {
   Flame,
+  CalendarDays,
   Gavel,
   Award,
   BarChart3,
@@ -61,6 +62,7 @@ export const NAV: (NavItem | NavGroup)[] = [
   // O Líder é cargo de formação, não de gestão -- ver lib/scope.ts.
   { href: "/equipe", label: "Minha Equipe", icon: UsersRound, minimo: "supervisor" },
   { href: "/analise", label: "Análise Comercial", icon: BrainCircuit, minimo: "admin" },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/analises", label: "Análise de Propostas", icon: ClipboardList },
   { href: "/perfil", label: "Meu Perfil", icon: IdCard },
   { href: "/ia", label: "Central de IA", icon: Bot, minimo: "admin" },

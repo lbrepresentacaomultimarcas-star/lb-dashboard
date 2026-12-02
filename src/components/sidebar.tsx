@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Flame,
+  CalendarDays,
   Gavel,
   Award,
   BarChart3,
@@ -41,6 +42,7 @@ import { Logo } from "@/components/logo";
 import { useSession } from "@/lib/store";
 import { usePendentes, usePendentesDesenvolvimento } from "@/lib/use-pendentes";
 import { usePendentesLances } from "@/lib/lances-api";
+import { useMeusDevendo } from "@/lib/agenda-api";
 import { temPermissao } from "@/lib/permissions";
 import { useDesafiosVisiveis } from "@/components/desafio/desafio-ui";
 import type { Papel } from "@/lib/types";
@@ -78,6 +80,7 @@ const NAV: (NavItem | NavGroup)[] = [
   { href: "/analise", label: "Análise Comercial", icon: BrainCircuit, minimo: "admin" },
   { href: "/ia", label: "Central de IA", icon: Bot, minimo: "admin" },
   { href: "/trafego", label: "Central de Tráfego", icon: Megaphone, minimo: "admin" },
+  { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/analises", label: "Análise de Propostas", icon: ClipboardList },
   { href: "/perfil", label: "Meu Perfil", icon: IdCard },
   {
@@ -237,7 +240,8 @@ export function Sidebar() {
   const pendentes = usePendentes();
   const dev = usePendentesDesenvolvimento();
   const lances = usePendentesLances();
-  const contadores: Contadores = { "/central": pendentes, "/perfil": dev.perfil, "/admin/desenvolvimento": dev.equipe, "/lances": lances };
+  const agenda = useMeusDevendo().length;
+  const contadores: Contadores = { "/central": pendentes, "/perfil": dev.perfil, "/admin/desenvolvimento": dev.equipe, "/lances": lances, "/agenda": agenda };
   const temDesafio = useDesafiosVisiveis().length > 0;
 
   // Filtra NAV pelo papel: itens com `minimo` definido só aparecem se permissão suficiente

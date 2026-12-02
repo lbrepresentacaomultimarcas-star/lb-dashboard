@@ -10,6 +10,7 @@ import { filterNav } from "@/components/nav-items";
 import { useDesafiosVisiveis } from "@/components/desafio/desafio-ui";
 import { usePendentes, usePendentesDesenvolvimento } from "@/lib/use-pendentes";
 import { usePendentesLances } from "@/lib/lances-api";
+import { useMeusDevendo } from "@/lib/agenda-api";
 import { Logo } from "@/components/logo";
 import { useMobileNav } from "@/components/mobile-nav-context";
 
@@ -27,9 +28,10 @@ export function MobileDrawer() {
   const pendentes = usePendentes();
   const dev = usePendentesDesenvolvimento();
   const lances = usePendentesLances();
+  const agenda = useMeusDevendo().length;
   // bolinha vermelha por item (o mesmo número do sino)
   const contador = (href: string) =>
-    href === "/central" ? pendentes : href === "/perfil" ? dev.perfil : href === "/admin/desenvolvimento" ? dev.equipe : href === "/lances" ? lances : 0;
+    href === "/central" ? pendentes : href === "/perfil" ? dev.perfil : href === "/admin/desenvolvimento" ? dev.equipe : href === "/lances" ? lances : href === "/agenda" ? agenda : 0;
 
   useEffect(() => {
     if (!open) return;

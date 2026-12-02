@@ -78,6 +78,9 @@ import { Modal } from "@/components/ui/modal";
 import { Input, Label } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { TimelineLead } from "@/components/leads/timeline-lead";
+import { ModalAgendar } from "@/components/agenda/modais";
+import { agendaApi, agendamentoAbertoDe, type NovoAgendamento } from "@/lib/agenda-api";
+import { dataCurtaBR, horaBR } from "@/lib/agenda";
 import { PainelNaoResponde } from "@/components/leads/nao-responde";
 
 type StageTone = {
@@ -384,6 +387,13 @@ export default function LeadsPage() {
   /** Abre o modal e espera a escolha. null = a pessoa cancelou. */
   const pedirPerfil = (lead: Pick<Lead, "nome" | "perfilClienteId" | "perfilObservacao">, obrigatorio: boolean) =>
     new Promise<{ perfilId: string; obs: string } | null>((responder) => setPedidoPerfil({ lead, obrigatorio, responder }));
+  /* ------------------ agenda: "Reunião agendada" pede dia e hora ------------------ */
+  const [pedidoAgenda, setPedidoAgenda] = useState<{ nome: string; responder: (r: NovoAgendamento | null) => void } | null>(null);
+  const pedirAgenda = (nome: string) =>
+    new Promise<NovoAgendamento | null>((responder) => setPedidoAgenda({ nome, responder }));
+  /** Entrar em "Reunião agendada" precisa de dia e hora (se ainda não houver agendamento aberto). */
+  const precisaAgendar = (leadId: string | undefined, de: LeadStatus | undefined, para: LeadStatus, vendedorId?: string) =>
+    para === "reuniao_agendada" && de !== "reuniao_agendada" && Boolean(vendedorId) && !(leadId && agendamentoAbertoDe(leadId));
   const nomeDoPerfilPor = (id?: string) =>
     id ? (roster.find((p) => p.id === id)?.nome ?? (id === session?.id ? session?.nome : undefined)) : undefined;
   // drag & drop entre etapas
@@ -636,6 +646,23 @@ export default function LeadsPage() {
       perfilNovo = { perfilClienteId: r.perfilId, perfilObservacao: r.obs || undefined };
     }
 
+    let agenda: NovoAgendamento | null = null;
+    if (precisaAgendar(editing?.id, editing?.status, form.status, form.vendedorId || undefined)) {
+      agenda = await pedirAgenda(form.nome.trim());
+      if (!agenda) {
+        notify.info("Nada foi salvo", "Para ir para Reunião agendada, informe o dia e o horário.");
+        return;
+      }
+      if (editing) {
+        try {
+          await agendaApi.criar({ ...editing, vendedorId: form.vendedorId || undefined }, agenda);
+        } catch (err) {
+          notify.error("Não foi possível agendar", err instanceof Error ? err.message : undefined);
+          return;
+        }
+      }
+    }
+
     setSalvando(true);
     try {
       // Histórico de atendimento: nova observação carimbada vai pro topo.
@@ -688,6 +715,12 @@ export default function LeadsPage() {
         }
       } else {
         const criado = await leadsApi.add(payload);
+        if (agenda) {
+          // negócio novo: o agendamento só pode nascer depois do card
+          await agendaApi.criar(criado, agenda).catch((err) =>
+            notify.error("Negócio criado, mas o agendamento não", err instanceof Error ? `${err.message} Agende pela Agenda.` : "Agende pela Agenda."),
+          );
+        }
         if (virouFechamento && payload.vendedorId) {
           // Negócio criado já direto em Fechamento: registra a venda também.
           await registrarVendaDoFechamento({
@@ -841,6 +874,19 @@ export default function LeadsPage() {
       }
       perfil = { perfilClienteId: r.perfilId, perfilObservacao: r.obs || undefined };
     }
+    if (precisaAgendar(l.id, l.status, status, l.vendedorId)) {
+      const n = await pedirAgenda(l.nome);
+      if (!n) {
+        notify.info("Movimentação cancelada", "Para ir para Reunião agendada, informe o dia e o horário.");
+        return;
+      }
+      try {
+        await agendaApi.criar(l, n);
+      } catch (e) {
+        notify.error("Não foi possível agendar", e instanceof Error ? e.message : undefined);
+        return;
+      }
+    }
     try {
       await leadsApi.update(l.id, { status, ...perfil });
       if (status === "fechamento" && l.vendedorId) {
@@ -855,6 +901,9 @@ export default function LeadsPage() {
             "Negócio fechado! 🎉",
             "Venda gerada — financeiro, comissão e ranking atualizados.",
           );
+      } else if (status === "reuniao_agendada" && agendamentoAbertoDe(l.id)) {
+        const a = agendamentoAbertoDe(l.id)!;
+        notify.success("Reunião agendada", `${dataCurtaBR(a.inicio)} às ${horaBR(a.inicio)} — está na Agenda.`);
       } else {
         notify.success(`Movido para ${LEAD_STATUS_INFO[status].label}`);
       }
@@ -2273,6 +2322,21 @@ export default function LeadsPage() {
       </Modal>
 
       <TimelineLead lead={timelineDe} onClose={() => setTimelineDe(null)} />
+
+      {pedidoAgenda && (
+        <ModalAgendar
+          nomeCliente={pedidoAgenda.nome}
+          subtitulo="Reunião agendada precisa de dia e horário. Vai para a Agenda."
+          onConfirmar={(n) => {
+            pedidoAgenda.responder(n);
+            setPedidoAgenda(null);
+          }}
+          onCancelar={() => {
+            pedidoAgenda.responder(null);
+            setPedidoAgenda(null);
+          }}
+        />
+      )}
 
       {pedidoPerfil && (
         <ModalPerfil
