@@ -175,8 +175,7 @@ begin
      and coalesce(p.codigo_liberado, true) and coalesce(p.vendedor_id, p.id) = v_org order by p.criado_em limit 1;
   select id into v_l1 from public.leads where vendedor_id = v_vend order by id limit 1;
   select id into v_l2 from public.leads where vendedor_id = v_vend and id <> v_l1 order by id limit 1;
-  select id into v_lo from public.leads where org_id = v_org and vendedor_id is not null and vendedor_id <> v_vend
-     and not public.pode_ver_vendedor(vendedor_id) is null order by id limit 1;
+  select id into v_lo from public.leads where org_id = v_org and vendedor_id is not null and vendedor_id <> v_vend order by id limit 1;
   select id into v_ls from public.leads where org_id = v_org and vendedor_id is null limit 1;
   -- um agendamento do consultor que já passou da hora
   insert into public.agendamentos (org_id, lead_id, vendedor_id, inicio, tipo)
