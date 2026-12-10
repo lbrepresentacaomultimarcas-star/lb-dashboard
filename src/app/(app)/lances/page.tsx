@@ -14,7 +14,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { notify } from "@/lib/notify";
 import { temPermissao } from "@/lib/permissions";
-import { useSession, useVendedores } from "@/lib/store";
+import { notificacoesApi, useNotificacoes, useSession, useVendedores } from "@/lib/store";
 import { brl, cn, parseNumBR } from "@/lib/utils";
 import { lancesApi, recarregarLances, rodarRotina, useLances } from "@/lib/lances-api";
 import {
@@ -73,6 +73,14 @@ export default function LancesPage() {
     const t = setInterval(() => setAgora(agoraBrasilia()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  // abrir a tela é ter visto os avisos de lance: saem do "não lido" do sino
+  const notificacoes = useNotificacoes();
+  useEffect(() => {
+    if (!eu) return;
+    for (const n of notificacoes)
+      if (n.userId === eu && !n.lida && n.entidade === "lance") void notificacoesApi.marcarLida(n.id).catch(() => undefined);
+  }, [eu, notificacoes]);
 
   // ao abrir, junta os fechados e propostas que entraram depois da rotina da manhã
   useEffect(() => {
