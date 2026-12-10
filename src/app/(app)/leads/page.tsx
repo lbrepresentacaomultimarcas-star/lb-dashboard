@@ -274,6 +274,8 @@ function Kpi({
 // e por isso pode ser testado fora do navegador.
 
 /** Agrupa por etapa. Fora do componente porque não depende de nada dele. */
+const CARDS_POR_VEZ = 50;
+
 function agrupar(lista: Lead[]): Record<LeadStatus, Lead[]> {
   const grupos: Record<LeadStatus, Lead[]> = {
     oportunidade: [],
@@ -338,6 +340,7 @@ export default function LeadsPage() {
   const leads = useLeadsEscopo();
   const vendas = useVendasAllEscopo(); // idempotência do fechamento vê canceladas também
   const vendedores = useVendedoresEscopo();
+  const vendedorPorId = useMemo(() => new Map(vendedores.map((v) => [v.id, v])), [vendedores]);
   const roster = useRoster();
   const session = useSession();
   const gestor = temPermissao(session, "supervisor");
@@ -402,6 +405,14 @@ export default function LeadsPage() {
 
   /* ---------------------- distribuição em massa (admin) --------------------- */
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  /*
+   * QUANTOS CARDS CADA COLUNA DESENHA.
+   * O admin vê a empresa inteira (2 mil+ negócios): desenhar todos de uma vez
+   * travava a tela. Cada coluna começa com os 50 mais recentes e
+   * cresce no "Mostrar mais". Contagem, soma, busca e filtros seguem valendo
+   * para TODOS — só o desenho é parcial.
+   */
+  const [limites, setLimites] = useState<Partial<Record<LeadStatus, number>>>({});
   const [distribuirAberto, setDistribuirAberto] = useState(false);
   const [destinatarios, setDestinatarios] = useState<Set<string>>(new Set());
   const [distribuindo, setDistribuindo] = useState(false);
@@ -1329,6 +1340,9 @@ export default function LeadsPage() {
                 const tone = STATUS_TONE[s];
                 const StageIcon = tone.icon;
                 const items = colunasVis[s];
+                const limite = limites[s] ?? CARDS_POR_VEZ;
+                const desenhados = items.length > limite ? items.slice(0, limite) : items;
+                const restam = items.length - desenhados.length;
                 const isOver = overCol === s;
                 return (
                   <div
@@ -1402,8 +1416,8 @@ export default function LeadsPage() {
 
                     {/* corpo da coluna */}
                     <div className="flex-1 space-y-3 overflow-y-auto p-3">
-                      {items.map((l, i) => {
-                        const vendedor = vendedores.find((v) => v.id === l.vendedorId);
+                      {desenhados.map((l, i) => {
+                        const vendedor = vendedorPorId.get(l.vendedorId ?? "");
                         const wa = waLink(l.telefone);
                         const tel = telLink(l.telefone);
                         const TipoIcon = l.tipo ? TIPO_ICON[l.tipo] : Building2;
@@ -1780,6 +1794,15 @@ export default function LeadsPage() {
                           </div>
                         );
                       })}
+                      {restam > 0 && (
+                        <button
+                          onClick={() => setLimites((x) => ({ ...x, [s]: limite + CARDS_POR_VEZ }))}
+                          className="w-full rounded-xl border border-dashed border-white/15 py-2.5 text-xs font-medium text-indigo-300 transition-colors hover:border-white/30 hover:bg-white/5"
+                        >
+                          Mostrar mais {Math.min(CARDS_POR_VEZ, restam)}
+                          <span className="ml-1 text-white/40">(faltam {restam})</span>
+                        </button>
+                      )}
                       {items.length === 0 && (
                         <div
                           className={cn(
