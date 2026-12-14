@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { supabaseBrowser, supabaseEnabled } from "./supabase/client";
+import { falhasDeRede, supabaseBrowser, supabaseEnabled } from "./supabase/client";
+import { reportarErro } from "./erros-cliente";
+import { notify as notifyToast } from "./notify";
 import { falhaTemporaria } from "./falha-temporaria";
 import { bumpSync } from "./sync-bus";
 import { conferirDistribuicao, leadAtivo, type VerificacaoDistribuicao } from "./antiduplicidade";
@@ -485,26 +487,26 @@ export function initStore(): Promise<void> {
         // se o admin recarregou a página no meio de um "entrar como consultor",
         // volta pro modo de visualização em vez de cair na conta dele sem avisar
         restaurarImpersonacao();
-        await Promise.all([
-          reloadVendedores(),
-          reloadVendas(),
-          reloadClientes(),
-          reloadLeads(),
-          reloadMetas(),
-          reloadFeriados(),
-          reloadConfigProducao(),
-          reloadDashboardConfig(),
-          reloadPerformanceConfig(),
-          reloadPerformanceHistorico(),
-          reloadTemas(),
-          reloadMensagensProntas(),
-    reloadPerfisCliente(),
-    reloadDesafios(),
-          reloadAudit(),
-          reloadResultados(),
-          reloadRoster(),
-          reloadCentralLeads(),
-          reloadNotificacoes(),
+        await cargaInicial([
+          ["vendedores", reloadVendedores],
+          ["vendas", reloadVendas],
+          ["clientes", reloadClientes],
+          ["negócios", reloadLeads],
+          ["metas", reloadMetas],
+          ["feriados", reloadFeriados],
+          ["config. de produção", reloadConfigProducao],
+          ["config. do dashboard", reloadDashboardConfig],
+          ["config. de performance", reloadPerformanceConfig],
+          ["histórico de performance", reloadPerformanceHistorico],
+          ["temas", reloadTemas],
+          ["mensagens prontas", reloadMensagensProntas],
+          ["perfis de cliente", reloadPerfisCliente],
+          ["desafios", reloadDesafios],
+          ["auditoria", reloadAudit],
+          ["resultados", reloadResultados],
+          ["equipe", reloadRoster],
+          ["Central de leads", reloadCentralLeads],
+          ["notificações", reloadNotificacoes],
         ]);
         attachRealtime();
       }
@@ -533,6 +535,99 @@ export function initStore(): Promise<void> {
     notify();
   })();
   return initPromise;
+}
+
+/**
+ * CARGA INICIAL — com progresso, e sem prender ninguém.
+ *
+ * A tela só abre depois que os dados iniciais chegam (as telas contam com
+ * eles). Antes, uma busca engasgada segurava o colaborador em "Carregando…"
+ * para sempre, sem pista nenhuma. Agora:
+ *   - cada busca ao banco tem prazo (ver `supabase/client.ts`);
+ *   - cada etapa também tem um prazo-limite próprio, de reserva: passou dele,
+ *     a etapa é dada como falha e a tela abre com o que chegou;
+ *   - o progresso ("12 de 19") aparece na tela de carregamento;
+ *   - carga lenta (mais de 15s) e etapas que falharam viram registro para o
+ *     admin, e a pessoa recebe um aviso para atualizar os dados.
+ */
+const PRAZO_ETAPA_MS = 45_000;
+const CARGA_LENTA_MS = 15_000;
+
+export type Carga = { feitas: number; total: number; inicio: number };
+let carga: Carga | null = null;
+const ouvintesCarga = new Set<() => void>();
+const avisarCarga = () => ouvintesCarga.forEach((l) => l());
+
+export function useCarga(): Carga | null {
+  return useSyncExternalStore(
+    (l) => {
+      ouvintesCarga.add(l);
+      return () => {
+        ouvintesCarga.delete(l);
+      };
+    },
+    () => carga,
+    () => null,
+  );
+}
+
+async function cargaInicial(etapas: [string, () => Promise<unknown>][]): Promise<void> {
+  const inicio = Date.now();
+  carga = { feitas: 0, total: etapas.length, inicio };
+  avisarCarga();
+  const falhas: string[] = [];
+  // As buscas engolem o próprio erro (a tela segue com o que tinha); o
+  // contador de falhas de rede é como ficamos sabendo que algo não veio.
+  const falhasAntes = falhasDeRede();
+
+  await Promise.all(
+    etapas.map(async ([nome, fn]) => {
+      let prazo: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          fn(),
+          new Promise((_, recusa) => {
+            prazo = setTimeout(() => recusa(new Error("prazo esgotado")), PRAZO_ETAPA_MS);
+          }),
+        ]);
+      } catch {
+        falhas.push(nome);
+      } finally {
+        clearTimeout(prazo);
+        carga = { feitas: (carga?.feitas ?? 0) + 1, total: etapas.length, inicio };
+        avisarCarga();
+      }
+    }),
+  );
+
+  const duracao = Date.now() - inicio;
+  const deRede = falhasDeRede() - falhasAntes;
+  const incompleta = falhas.length > 0 || deRede > 0;
+  if (falhas.length > 0) {
+    reportarErro({
+      tipo: "carga",
+      mensagem: `Carga inicial incompleta: ${falhas.join(", ")}`,
+      detalhe: `levou ${Math.round(duracao / 1000)}s`,
+    });
+  } else if (duracao > CARGA_LENTA_MS) {
+    reportarErro({
+      tipo: "lentidao",
+      mensagem: `Carga inicial lenta: ${Math.round(duracao / 1000)}s`,
+    });
+  }
+  carga = null;
+  avisarCarga();
+  if (incompleta) {
+    // depois que a tela abrir (o toast precisa do layout montado)
+    setTimeout(
+      () =>
+        notifyToast.error(
+          "Alguns dados não carregaram",
+          "A conexão está instável. Toque em Atualizar dados ou recarregue a página.",
+        ),
+      500,
+    );
+  }
 }
 
 /**

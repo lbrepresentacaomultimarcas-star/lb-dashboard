@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { reportarErro } from "@/lib/erros-cliente";
 
 export default function AppError({
   error,
@@ -14,6 +15,11 @@ export default function AppError({
 }) {
   useEffect(() => {
     console.error("Erro na app:", error);
+    reportarErro({
+      tipo: "tela",
+      mensagem: error.message || "Tela quebrou",
+      detalhe: [error.digest && `#${error.digest}`, error.stack].filter(Boolean).join("\n"),
+    });
   }, [error]);
 
   return (

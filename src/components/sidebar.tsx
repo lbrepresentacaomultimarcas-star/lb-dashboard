@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  Bug,
   Flame,
   CalendarDays,
   Gavel,
@@ -121,6 +122,7 @@ const NAV: (NavItem | NavGroup)[] = [
       { href: "/admin/fechamento", label: "Fechamento", icon: CalendarClock, minimo: "admin" },
       { href: "/admin/performance", label: "Índice de Performance", icon: Trophy, minimo: "admin" },
       { href: "/admin/mensagens", label: "Mensagens Prontas", icon: MessageSquareText, minimo: "admin" },
+      { href: "/admin/erros", label: "Erros do sistema", icon: Bug, minimo: "admin" },
       { href: "/vendedores", label: "Vendedores", icon: Users, minimo: "supervisor" },
     ],
   },

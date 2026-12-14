@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportarErro } from "@/lib/erros-cliente";
+
 /**
  * Boundary global — captura erros que estouram no root layout (onde o error.tsx
  * de segmento não alcança). Precisa renderizar a própria <html>/<body>.
@@ -11,6 +14,14 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportarErro({
+      tipo: "tela",
+      mensagem: `[sistema inteiro] ${error.message || "Erro inesperado"}`,
+      detalhe: [error.digest && `#${error.digest}`, error.stack].filter(Boolean).join("\n"),
+    });
+  }, [error]);
+
   return (
     <html lang="pt-BR">
       <body
